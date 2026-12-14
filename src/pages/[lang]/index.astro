@@ -1,0 +1,596 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import CoverArt from '../../components/CoverArt.astro';
+import Icon from '../../components/Icon.astro';
+import { CATEGORIES, LANGS, UI, getAllArticles, categoryLabel, categoryTagline, formatDate, type Lang, type ArticleEntry } from '../../lib/articles';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const ui = UI[lang];
+const isAr = lang === 'ar';
+const articles = await getAllArticles(lang);
+const topStories = articles.slice(0, 4);
+const guides = ['ai-future-jobs', 'ai-tools-students', 'write-every-day']
+  .map((s) => articles.find((a) => a.slug === s)).filter(Boolean) as ArticleEntry[];
+
+const challenges = isAr
+  ? [
+      { slug: 'write-every-day', category: 'opinion', title: 'سلسلة: عادات الكتابة والإنتاجية', text: 'كيف يبني الكاتب عادة نشر مستدامة دون احتراق؟ قراءة عملية في الروتين والمسودات وتوليد الأفكار.', days: 4 },
+      { slug: 'ai-tools-students', category: 'ai', title: 'سلسلة: الذكاء الاصطناعي في الدراسة والعمل', text: 'أدوات وتجارب عملية: ما ينفع الطالب والموظف فعلاً، وما يجب تجنبه.', days: 9 },
+      { slug: 'football-morocco-2030', category: 'sports', title: 'ملف: المغرب والرياضة العالمية', text: 'من الملاعب إلى الاقتصاد والمدن: ماذا يعني تنظيم كأس العالم 2030 على المدى الطويل؟', days: 16 },
+    ]
+  : [
+      { slug: 'write-every-day', category: 'opinion', title: 'Series: Writing Habits and Productivity', text: 'How a writer builds a sustainable publishing routine without burning out — routines, drafts and generating ideas.', days: 4 },
+      { slug: 'ai-tools-students', category: 'ai', title: 'Series: AI in Study and Work', text: 'Practical tools and experiments: what actually helps students and professionals, and what to avoid.', days: 9 },
+      { slug: 'football-morocco-2030', category: 'sports', title: 'Report: Morocco and World Sport', text: 'From stadiums to the economy and cities: what hosting the 2030 World Cup means in the long run.', days: 16 },
+    ];
+
+const desks = [
+  { initials: 'ق', name: ui.byTeam, role: isAr ? 'التحرير العام وإدارة النشر' : 'General editing and publishing management', count: articles.length },
+  { initials: isAr ? 'ذ' : 'AI', name: ui.aiDesk, role: isAr ? 'أدوات الذكاء الاصطناعي ومستقبل العمل' : 'AI tools and the future of work', count: articles.filter((a) => a.meta.category === 'ai').length },
+  { initials: isAr ? 'ر' : 'SP', name: ui.sportsDesk, role: isAr ? 'كرة القدم والشأن العام' : 'Football and public affairs', count: articles.filter((a) => ['sports', 'politics'].includes(a.meta.category)).length },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'QALAM',
+  inLanguage: lang,
+  publisher: { '@type': 'Organization', name: 'QALAM' },
+};
+function byline(a: ArticleEntry) {
+  return `${isAr ? 'بقلم' : 'By'} ${ui.byTeam}, ${formatDate(a.meta.date, lang)}, ${isAr ? 'في' : 'in'} ${categoryLabel(a.meta.category, lang)}`;
+}
+---
+<BaseLayout
+  lang={lang}
+  title={isAr ? 'قَلَم — مقالات يومية بالعربية والإنجليزية' : 'QALAM — Daily Articles in Arabic & English'}
+  description={ui.introText}
+  canonicalPath={`/${lang}/`}
+  jsonLd={jsonLd}
+>
+  <style>
+    .section{padding:34px 0 6px}
+    .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
+    .section-head h2{font-size:1.9rem;margin:0;line-height:1.3;font-weight:800}
+    .section-head p{margin:4px 0 0;color:var(--muted);font-size:.97rem}
+    .explore-link{color:var(--accent);font-weight:600;font-size:.94rem;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+    .explore-link:hover{color:var(--accent-dark);text-decoration:underline}
+
+    .intro{background:var(--soft);border-bottom:1px solid var(--line)}
+    .intro-inner{padding:36px 0 30px;display:grid;grid-template-columns:1.6fr 1fr;gap:26px;align-items:center}
+    .intro h2{font-size:clamp(2rem,4.5vw,3.2rem);margin:0 0 10px;line-height:1.3;font-weight:700}
+    .intro p{margin:0;color:#515151;max-width:560px}
+    .benefits{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+    .benefits li{display:flex;gap:10px;align-items:flex-start;color:#2e2e2e;font-weight:500}
+    .benefits .tick{color:var(--accent);flex:none;margin-top:4px}
+
+    .story-row{display:flex;gap:22px;padding:22px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+    .story-row:last-child{border-bottom:0}
+    .story-main{flex:1;min-width:0}
+    .story-main .cat{color:var(--accent);font-weight:700;font-size:.82rem}
+    .story-main h3{margin:4px 0 6px;font-size:1.32rem;line-height:1.5;font-weight:700}
+    .story-main h3 a:hover{color:var(--accent)}
+    .story-main p{margin:0;color:#515151;font-size:.97rem}
+    .byline{color:#666666;font-size:.86rem;margin-top:10px}
+    .byline a{color:#737373;font-weight:600}
+    .story-thumb{flex:none;width:190px;height:128px;border-radius:6px;overflow:hidden}
+    .story-thumb :global(.cover-art){min-height:0}
+
+    .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:18px}
+    .challenge-card{display:flex;flex-direction:column}
+    .challenge-cover{border-radius:6px;overflow:hidden;aspect-ratio:16/9;display:block}
+    .challenge-cover :global(.cover-art){min-height:0}
+    .challenge-body{padding-top:14px;display:flex;flex-direction:column;gap:7px;flex:1}
+    .challenge-body h3{margin:0;font-size:1.2rem;line-height:1.55;font-weight:700}
+    .challenge-body p{margin:0;color:#515151;font-size:.95rem;flex:1}
+    .challenge-meta{color:var(--accent);font-weight:700;font-size:.88rem}
+    .challenge-days{color:#666666;font-size:.86rem}
+
+    .creators{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:18px}
+    .creator{
+      display:flex;align-items:center;gap:16px;border:1px solid var(--line);border-radius:8px;
+      padding:20px;background:#fff;
+    }
+    .creator:hover{border-color:#cbd5e1}
+    .avatar{
+      flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+      background:var(--ink);color:#fff;font-weight:800;font-size:1.15rem;
+    }
+    .creator h3{margin:0;font-size:1.05rem;line-height:1.45}
+    .creator .role{color:var(--muted);font-size:.87rem;line-height:1.6}
+    .creator .count{color:var(--accent);font-weight:700;font-size:.87rem}
+
+    .communities{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:18px}
+    .community{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+    .community:hover{border-color:#cbd5e1;box-shadow:0 10px 24px rgba(0,0,0,.06)}
+    .community-banner{height:118px}
+    .community-banner :global(.cover-art){min-height:118px;height:118px}
+    .community-body{padding:0 20px 20px;margin-top:-26px;position:relative}
+    .community-icon{
+      width:54px;height:54px;border-radius:8px;background:#fff;border:1px solid var(--line);
+      display:grid;place-items:center;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.08);
+    }
+    .community-body h3{margin:10px 0 4px;font-size:1.25rem}
+    .community-body p{margin:0;color:#515151;font-size:.93rem;min-height:3.2em}
+    .community-meta{margin-top:10px;color:#666666;font-size:.87rem;display:flex;gap:8px;flex-wrap:wrap}
+    .community-meta strong{color:var(--ink)}
+
+    .latest-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:18px}
+
+    @media(max-width:960px){
+      .intro-inner{grid-template-columns:1fr}
+      .cards3,.creators,.communities,.latest-grid{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:640px){
+      .cards3,.creators,.communities,.latest-grid{grid-template-columns:1fr}
+      .story-thumb{width:118px;height:92px}
+      .story-main h3{font-size:1.12rem}
+      .section-head{flex-direction:column;align-items:flex-start}
+    }
+  
+    /* Rich hero, panels and cards (owner review, Dec 2026) */
+    .section{padding:40px 0 10px}
+    .section-head{border-top:3px solid var(--ink);padding-top:20px;position:relative;margin-bottom:16px}
+    .section-head::before{content:'';position:absolute;top:-3px;inset-inline-start:0;width:74px;height:3px;background:var(--gold)}
+    .section-head h2{font-size:2.05rem}
+    .explore-link{background:#fff;border:1px solid var(--card-line);border-radius:999px;padding:8px 16px;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+    .explore-link:hover{background:var(--ink);color:#fff !important;text-decoration:none}
+    .intro{position:relative;overflow:hidden;background:linear-gradient(120deg,#0a1120 0%,#16283f 48%,#1d4ed8 140%);border-bottom:4px solid var(--gold);color:#e2e8f0}
+    .intro::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.3px);background-size:24px 24px}
+    .intro-inner{position:relative;z-index:1;padding:54px 0 46px}
+    .intro-inner::after{position:absolute;inset-inline-end:-10px;top:50%;transform:translateY(-50%);font-family:var(--font-display);font-size:16rem;font-weight:800;line-height:1;color:rgba(255,255,255,.07);pointer-events:none}
+    [dir='rtl'] .intro-inner::after{content:'ق'}
+    [dir='ltr'] .intro-inner::after{content:'Q'}
+    .intro h2{color:#fff}
+    .intro p{color:#c7d7f5}
+    .intro .btn-accent{background:var(--gold);color:#1c1917 !important}
+    .intro .btn-accent:hover{background:var(--gold-bright)}
+    .intro .btn-outline{background:transparent;color:#fff !important;border-color:rgba(255,255,255,.65)}
+    .intro .btn-outline:hover{background:#fff;color:var(--ink) !important}
+    .benefits li{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px 16px;color:#e5edf9}
+    .benefits .tick{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1c1917;display:grid;place-items:center;margin-top:0;flex:none}
+    .story-row{background:var(--paper);border:1px solid var(--card-line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:var(--card-shadow);transition:transform .25s ease,box-shadow .25s ease}
+    .story-row:hover{transform:translateY(-3px);box-shadow:0 18px 36px rgba(15,23,42,.14)}
+    .story-row:last-child{border-bottom:1px solid var(--card-line)}
+    .story-main .cat{background:var(--cat-soft);color:var(--cat);border-radius:999px;padding:3px 12px;font-size:.78rem;font-weight:800}
+    .story-thumb{width:222px;height:148px;border-radius:12px;box-shadow:0 10px 22px rgba(15,23,42,.16)}
+    .story-thumb :global(.cover-img),.challenge-cover :global(.cover-img){transition:transform .5s ease}
+    .story-row:hover :global(.cover-img),.challenge-card:hover :global(.cover-img){transform:scale(1.07)}
+    #challenges{background:linear-gradient(135deg,#0d1526,#1e3a5f);border-radius:20px;padding:30px 26px 32px;margin-top:28px;box-shadow:0 18px 40px rgba(13,21,38,.22)}
+    #challenges .section-head{border-top-color:rgba(255,255,255,.85)}
+    #challenges .section-head h2{color:#fff}
+    #challenges .section-head p{color:#aebfe0}
+    .challenge-card{background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(2,6,23,.28);transition:transform .25s ease}
+    .challenge-card:hover{transform:translateY(-5px)}
+    .challenge-cover{border-radius:0}
+    .challenge-body{padding:16px 18px 18px}
+    .challenge-body p{color:#4b5563}
+    .challenge-meta{color:var(--cat);background:var(--cat-soft);align-self:flex-start;border-radius:999px;padding:3px 12px;font-size:.8rem}
+    .creator{background:var(--paper);border:1px solid var(--card-line);border-top:4px solid var(--gold);border-radius:16px;box-shadow:var(--card-shadow);transition:transform .25s ease}
+    .creator:hover{transform:translateY(-4px);border-color:var(--card-line)}
+    .creator .avatar{background:linear-gradient(135deg,#0d1526,#1d4ed8);box-shadow:0 8px 18px rgba(29,78,216,.35)}
+    .creators .creator:nth-child(2){border-top-color:#15803d}
+    .creators .creator:nth-child(2) .avatar{background:linear-gradient(135deg,#14532d,#16a34a);box-shadow:0 8px 18px rgba(22,163,74,.35)}
+    .creators .creator:nth-child(3){border-top-color:var(--gold)}
+    .creators .creator:nth-child(3) .avatar{background:linear-gradient(135deg,#92400e,#d97706);box-shadow:0 8px 18px rgba(217,119,6,.35)}
+    #communities{background:linear-gradient(180deg,#e8eefc,#fff6e8);border:1px solid #dbe4f5;border-radius:20px;padding:30px 26px 32px;margin-top:28px}
+    .community{border:1px solid var(--card-line);border-radius:16px;box-shadow:var(--card-shadow);transition:transform .25s ease,box-shadow .25s ease}
+    .community:hover{transform:translateY(-5px);box-shadow:0 18px 36px rgba(15,23,42,.14);border-color:var(--card-line)}
+    .community-icon{background:var(--cat);color:#fff;border:0;box-shadow:0 8px 18px rgba(15,23,42,.22)}
+    @media(max-width:640px){.story-thumb{width:132px;height:104px}#challenges,#communities{padding:22px 16px 24px}.intro-inner::after{font-size:9rem}}
+
+    /* Polish pass (Dec 2026): light benefits, elegant rules, aligned top stories, 3D hero scene */
+    .intro-inner{grid-template-columns:1.05fr .95fr;gap:36px}
+    .intro-inner::after{z-index:0}
+    .intro-inner>*{position:relative;z-index:1}
+    .benefits{gap:8px;margin-top:22px}
+    .benefits li{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 14px;font-size:.94rem;color:#dbe6f7;box-shadow:none}
+    .benefits .tick{width:28px;height:28px;background:rgba(217,119,6,.16);border:1px solid rgba(252,211,77,.45);color:#fcd34d}
+    .hero-scene-wrap{min-width:0}
+    .pen-scene{position:relative;height:350px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:radial-gradient(620px 310px at 50% 28%,rgba(255,255,255,.11),rgba(255,255,255,.02) 62%);box-shadow:0 18px 42px rgba(2,6,23,.38),inset 0 0 0 1px rgba(255,255,255,.04);overflow:hidden;touch-action:pan-y;cursor:grab}
+    .pen-scene:active{cursor:grabbing}
+    .pen-scene canvas{display:block;width:100%;height:100%}
+    .scene-fallback{position:absolute;inset:0}
+    .scene-fallback svg{width:100%;height:100%;display:block}
+    .pen-scene.is-live .scene-fallback{display:none}
+    .scene-hint{display:flex;align-items:center;gap:7px;color:#a9bedd;font-size:.86rem;margin:10px 4px 0}
+    .section{padding:44px 0 10px}
+    .section-head{border-top:1px solid var(--card-line);padding-top:22px}
+    .section-head::before{top:-1px;height:3px;border-radius:99px}
+    #challenges .section-head{border-top-color:rgba(255,255,255,.22)}
+    .story-main h3{line-height:1.55}
+    .story-main p{line-height:1.85}
+    #top-stories .story-row{border-inline-start:4px solid var(--cat)}
+    #top-stories .story-main{position:relative;display:flex;flex-direction:column}
+    #top-stories .story-main .cat{align-self:flex-start}
+    #top-stories .story-main h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #top-stories .story-main p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+    #top-stories .byline{margin-top:auto;padding-top:12px}
+    .story-rank{position:absolute;inset-inline-end:0;top:-4px;font-family:var(--font-display);font-size:1.65rem;font-weight:800;line-height:1;color:var(--cat);opacity:.32}
+    .story-thumb{width:232px;height:154px}
+    @media(max-width:960px){.intro-inner{grid-template-columns:1fr}.pen-scene{height:300px}}
+    @media(max-width:640px){.pen-scene{height:252px}.story-thumb{width:136px;height:106px}}
+</style>
+
+  <section class="intro">
+    <div class="wrap intro-inner">
+      <div>
+        <h2>{ui.introTitle}</h2>
+        <p>{ui.introText}</p>
+        <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn btn-accent" href={`/${lang}/#top-stories`}>{ui.topStories}</a>
+          <a class="btn btn-outline" href={`/${lang}/about/`}>{ui.about}</a>
+        </p>
+      <ul class="benefits">
+        <li><span class="tick"><Icon name="check" size={19} /></span><span>{ui.benefit1}</span></li>
+        <li><span class="tick"><Icon name="check" size={19} /></span><span>{ui.benefit2}</span></li>
+        <li><span class="tick"><Icon name="check" size={19} /></span><span>{ui.benefit3}</span></li>
+      </ul>
+      </div>
+      <div class="hero-scene-wrap">
+        <div id="pen-scene" class="pen-scene" role="img" aria-label={isAr ? 'مجسم تفاعلي لقلم فوق ورقة' : 'Interactive 3D pen over paper'}>
+          <div class="scene-fallback" aria-hidden="true"><svg viewBox="0 0 420 300" role="img" aria-label="قلم فوق ورقة"><defs><linearGradient id="penBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d1526"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="penGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c453"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><ellipse cx="210" cy="212" rx="135" ry="13" fill="#0d1526" opacity="0.14"/><g transform="rotate(-3 210 150)"><rect x="68" y="42" width="284" height="208" rx="10" fill="#fffdf6"/><line x1="94" y1="58" x2="94" y2="234" stroke="#e11d48" stroke-opacity="0.4" stroke-width="3"/><g stroke="#c7d2e8" stroke-width="3"><line x1="86" y1="102" x2="334" y2="102"/><line x1="86" y1="134" x2="334" y2="134"/><line x1="86" y1="166" x2="334" y2="166"/><line x1="86" y1="198" x2="334" y2="198"/></g><g stroke="#64748b" stroke-width="5" stroke-linecap="round"><line x1="112" y1="94" x2="250" y2="94"/><line x1="112" y1="126" x2="310" y2="126"/><line x1="112" y1="158" x2="270" y2="158"/><line x1="112" y1="190" x2="300" y2="190"/></g></g><g transform="rotate(-22 210 160)"><rect x="118" y="150" width="196" height="17" rx="8" fill="url(#penBody)"/><rect x="306" y="150" width="9" height="17" fill="url(#penGold)"/><rect x="162" y="150" width="7" height="17" fill="url(#penGold)"/><rect x="270" y="150" width="7" height="17" fill="url(#penGold)"/><path d="M118 150 L80 158.5 L118 167 Z" fill="url(#penGold)"/><circle cx="102" cy="158.5" r="2.6" fill="#92400e"/><rect x="278" y="139" width="36" height="6" rx="3" fill="url(#penGold)"/></g></svg></div>
+        </div>
+        <p class="scene-hint"><Icon name="pen" size={15} />{isAr ? 'مشهد ثلاثي الأبعاد تفاعلي — حرّك المؤشر فوقه أو المسه' : 'Interactive 3D scene — move your pointer over it or tap it'}</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section class="section" id="top-stories">
+      <div class="section-head">
+        <div>
+          <h2>{ui.topStories}</h2>
+          <p>{ui.topStoriesSub}</p>
+        </div>
+        <a class="explore-link" href={`/${lang}/#latest-stories`}>{ui.exploreAll}</a>
+      </div>
+      <div>
+        {topStories.map((a, i) => (
+          <article class="story-row" data-cat={a.meta.category}>
+            <div class="story-main">
+              <span class="story-rank" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <a class="cat" href={`/${lang}/category/${a.meta.category}/`}>{categoryLabel(a.meta.category, lang)}</a>
+              <h3><a href={`/${lang}/articles/${a.slug}/`}>{a.meta.title}</a></h3>
+              <p>{a.meta.description}</p>
+              <div class="byline">{byline(a)}</div>
+            </div>
+            <a class="story-thumb" href={`/${lang}/articles/${a.slug}/`} aria-label={a.meta.title}>
+              <CoverArt category={a.meta.category} title={a.meta.title} cover={a.meta.cover} />
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" id="challenges">
+      <div class="section-head">
+        <div>
+          <h2>{ui.challenges}</h2>
+          <p>{ui.challengesSub}</p>
+        </div>
+        <a class="explore-link" href={`/${lang}/#latest-stories`}>{ui.exploreAll}</a>
+      </div>
+      <div class="cards3">
+        {challenges.map((ch) => (
+          <article class="challenge-card" data-cat={ch.category}>
+            <a class="challenge-cover" href={`/${lang}/articles/${ch.slug}/`} aria-label={ch.title}>
+              <CoverArt category={ch.category} title={ch.title} cover={articles.find((x) => x.slug === ch.slug)?.meta.cover} />
+            </a>
+            <div class="challenge-body">
+              <h3>{ch.title}</h3>
+              <p>{ch.text}</p>
+              <div class="challenge-meta">{ui.weeklyTheme} • {categoryLabel(ch.category, lang)}</div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" id="creators">
+      <div class="section-head">
+        <div>
+          <h2>{ui.creatorsTitle}</h2>
+          <p>{ui.creatorsSub}</p>
+        </div>
+      </div>
+      <div class="creators">
+        {desks.map((d) => (
+          <article class="creator">
+            <span class="avatar">{d.initials}</span>
+            <div>
+              <h3>{d.name}</h3>
+              <div class="role">{d.role}</div>
+              <div class="count">{d.count} {ui.publishedStories}</div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" id="resources">
+      <div class="section-head">
+        <div>
+          <h2>{ui.resources}</h2>
+          <p>{ui.resourcesSub}</p>
+        </div>
+        <a class="explore-link" href={`/${lang}/category/ai/`}>{ui.exploreAll}</a>
+      </div>
+      <div>
+        {guides.map((a) => (
+          <article class="story-row" data-cat={a.meta.category}>
+            <div class="story-main">
+              <h3><a href={`/${lang}/articles/${a.slug}/`}>{a.meta.title}</a></h3>
+              <p>{a.meta.description}</p>
+              <div class="byline">{byline(a)}</div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" id="latest-stories">
+      <div class="section-head">
+        <div>
+          <h2>{ui.latestStories}</h2>
+          <p>{articles.length} {ui.articlesCount}</p>
+        </div>
+      </div>
+      <div class="latest-grid">
+        {articles.map((a) => <ArticleCard article={a} lang={lang} />)}
+      </div>
+    </section>
+
+    <section class="section" id="communities">
+      <div class="section-head">
+        <div>
+          <h2>{ui.communities}</h2>
+          <p>{ui.communitiesSub}</p>
+        </div>
+        <a class="explore-link" href={`/${lang}/#latest-stories`}>{ui.exploreAll}</a>
+      </div>
+      <div class="communities">
+        {CATEGORIES.map((c) => {
+          const count = articles.filter((a) => a.meta.category === c.slug).length;
+          return (
+            <article class="community" data-cat={c.slug}>
+              <a class="community-banner" href={`/${lang}/category/${c.slug}/`} aria-label={c[lang]}>
+                <CoverArt category={c.slug} title={c[lang]} cover={articles.find((x) => x.meta.category === c.slug)?.meta.cover} />
+              </a>
+              <div class="community-body">
+                <span class="community-icon"><Icon name={c.icon} size={27} /></span>
+                <h3><a href={`/${lang}/category/${c.slug}/`}>{c[lang]}</a></h3>
+                <p>{categoryTagline(c.slug, lang)}</p>
+                <div class="community-meta">
+                  <span><strong>{count}</strong> {ui.publishedStories}</span>
+                  <span>• {ui.updatedDaily}</span>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // @ts-nocheck
+    import * as THREE from 'three';
+    function initPenScene(THREE, mount, reduceMotion){
+  if(!mount || mount.dataset.sceneDone) return;
+  mount.dataset.sceneDone = '1';
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true }); }
+  catch(e){ mount.classList.add('is-fallback'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  if(THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  else if(THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.07;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  mount.appendChild(renderer.domElement);
+  mount.classList.add('is-live');
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(38, 1.4, 0.1, 100);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8663, 0.85));
+  var key = new THREE.DirectionalLight(0xffffff, 1.9);
+  key.position.set(3.5, 6, 3.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+  key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 20;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+  scene.add(key);
+  var rim = new THREE.DirectionalLight(0xbfd7ff, 1.0); rim.position.set(-4, 2.5, -3); scene.add(rim);
+  var fill = new THREE.DirectionalLight(0xffe3b3, 0.45); fill.position.set(-2.5, 1.5, 4); scene.add(fill);
+
+  function roundedRect(x,a,b,w,h,r){
+    x.beginPath();
+    x.moveTo(a+r,b);
+    x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r);
+    x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r);
+    x.closePath();
+  }
+  function makePaperTexture(){
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 720;
+    var x = c.getContext('2d');
+    var seed = 1234567;
+    function rnd(){ seed = (seed*16807) % 2147483647; return seed/2147483647; }
+    x.fillStyle = '#fffdf6'; x.fillRect(0,0,1024,720);
+    var i, y, ly, px, seg, limit;
+    for(i=0;i<700;i++){ x.fillStyle = 'rgba(146,118,70,'+(0.02+rnd()*0.04)+')'; x.fillRect(rnd()*1024, rnd()*720, 2, 2); }
+    x.strokeStyle = 'rgba(100,116,139,0.16)'; x.lineWidth = 2;
+    for(y=96; y<700; y+=44){ x.beginPath(); x.moveTo(28,y); x.lineTo(996,y); x.stroke(); }
+    x.strokeStyle = 'rgba(225,29,72,0.38)'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(118,40); x.lineTo(118,690); x.stroke();
+    x.fillStyle = 'rgba(13,21,38,0.78)';
+    roundedRect(x,150,58,360,20,10); x.fill();
+    roundedRect(x,150,90,240,15,7); x.fill();
+    ly = 150;
+    while(ly < 655){
+      px = 150; limit = 960 - rnd()*180;
+      while(px < limit){
+        seg = 55 + rnd()*150;
+        if(px+seg > 980) seg = 980-px;
+        x.fillStyle = 'rgba(71,85,105,'+(0.42+rnd()*0.25)+')';
+        roundedRect(x,px,ly,seg,13,6); x.fill();
+        px += seg + 16 + rnd()*14;
+      }
+      ly += 44;
+    }
+    x.font = '700 280px Georgia, "Times New Roman", serif';
+    x.fillStyle = 'rgba(217,119,6,0.10)';
+    x.fillText('ق', 720, 660);
+    var tex = new THREE.CanvasTexture(c);
+    if(THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    else if(THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  var world = new THREE.Group(); scene.add(world);
+  var paperGroup = new THREE.Group(); paperGroup.rotation.y = -0.16; world.add(paperGroup);
+  var base = new THREE.Mesh(
+    new THREE.BoxGeometry(4.9, 0.07, 3.5),
+    new THREE.MeshStandardMaterial({ color:0xf1e9d5, roughness:0.95 })
+  );
+  base.position.y = -0.015; base.receiveShadow = true; paperGroup.add(base);
+  var top = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.9, 3.5),
+    new THREE.MeshStandardMaterial({ map:makePaperTexture(), roughness:0.92 })
+  );
+  top.rotation.x = -Math.PI/2; top.position.y = 0.021; top.receiveShadow = true; paperGroup.add(top);
+
+  var navy = new THREE.MeshPhysicalMaterial({ color:0x16305c, roughness:0.27, metalness:0.15, clearcoat:1, clearcoatRoughness:0.18 });
+  var gripMat = new THREE.MeshPhysicalMaterial({ color:0x0d1526, roughness:0.34, metalness:0.1, clearcoat:0.8, clearcoatRoughness:0.25 });
+  var gold = new THREE.MeshStandardMaterial({ color:0xd9a441, metalness:1, roughness:0.3 });
+
+  var pen = new THREE.Group();
+  function cyl(rTop,rBot,len,mat,pxpos){
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBot,len,36), mat);
+    m.rotation.z = Math.PI/2; m.position.x = pxpos; m.castShadow = true; return m;
+  }
+  function ring(pxpos){
+    var m = new THREE.Mesh(new THREE.TorusGeometry(0.113,0.018,16,44), gold);
+    m.rotation.y = Math.PI/2; m.position.x = pxpos; m.castShadow = true; return m;
+  }
+  var nib = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.52,28), gold);
+  nib.rotation.z = Math.PI/2; nib.scale.set(0.5,1,1); nib.position.x = -1.52; nib.castShadow = true; pen.add(nib);
+  var breather = new THREE.Mesh(new THREE.SphereGeometry(0.02,12,12), gripMat);
+  breather.position.set(-1.4,0.048,0); breather.scale.set(1,0.5,1); pen.add(breather);
+  pen.add(cyl(0.088,0.102,0.3,gold,-1.13));
+  pen.add(cyl(0.1,0.082,0.5,gripMat,-0.83));
+  pen.add(ring(-0.56));
+  pen.add(cyl(0.115,0.105,2.0,navy,0.35));
+  pen.add(ring(1.28));
+  pen.add(cyl(0.1,0.115,0.55,navy,1.55));
+  var finial = new THREE.Mesh(new THREE.SphereGeometry(0.075,20,16), gold);
+  finial.position.x = 1.86; finial.scale.set(1.35,1,1); finial.castShadow = true; pen.add(finial);
+  var clipBar = new THREE.Mesh(new THREE.BoxGeometry(0.95,0.028,0.09), gold);
+  clipBar.position.set(1.45,0.13,0); clipBar.castShadow = true; pen.add(clipBar);
+  var clipStem = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.1,0.07), gold);
+  clipStem.position.set(1.02,0.085,0); clipStem.castShadow = true; pen.add(clipStem);
+
+  var PEN_Y = 0.135, PEN_RZ = 0.05;
+  pen.position.set(-0.15, PEN_Y, 0.12);
+  pen.rotation.set(0, 0.48, PEN_RZ);
+  world.add(pen);
+
+  var targetRX = 0, targetRY = 0, targetPress = 0, press = 0, visible = true;
+  function onMove(ev){
+    var r = mount.getBoundingClientRect();
+    if(!r.width) return;
+    var nx = ((ev.clientX - r.left)/r.width)*2 - 1;
+    var ny = ((ev.clientY - r.top)/r.height)*2 - 1;
+    targetRY = nx*0.5; targetRX = ny*0.22;
+  }
+  function onDown(ev){ targetPress = 1; onMove(ev); }
+  function onUp(){ targetPress = 0; }
+  function onLeave(){ targetPress = 0; targetRX = 0; targetRY = 0; }
+  var zone = mount.parentElement || mount;
+  zone.addEventListener('pointermove', onMove);
+  mount.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointerup', onUp);
+  zone.addEventListener('pointerleave', onLeave);
+  mount.addEventListener('pointercancel', onUp);
+
+  function frameCamera(){
+    var w = mount.clientWidth, h = mount.clientHeight;
+    if(!w || !h) return;
+    var aspect = w/h;
+    renderer.setSize(w,h,false);
+    camera.aspect = aspect;
+    var dist = aspect < 0.85 ? 10.2 : aspect < 1.15 ? 8.6 : 7.0;
+    var hgt = aspect < 1 ? 3.9 : 3.1;
+    camera.position.set(0, hgt, dist);
+    camera.lookAt(0,0,0);
+    camera.updateProjectionMatrix();
+  }
+  function renderOnce(){ renderer.render(scene, camera); }
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){ frameCamera(); if(reduceMotion) renderOnce(); }).observe(mount);
+  } else {
+    window.addEventListener('resize', function(){ frameCamera(); if(reduceMotion) renderOnce(); });
+  }
+  if(window.IntersectionObserver){
+    new IntersectionObserver(function(es){ visible = es[0].isIntersecting; }).observe(mount);
+  }
+  frameCamera();
+  if(reduceMotion){ renderOnce(); return; }
+
+  var clock = new THREE.Clock();
+  function tick(){
+    requestAnimationFrame(tick);
+    var t = clock.getElapsedTime();
+    press += (targetPress - press)*0.16;
+    world.rotation.y += (targetRY - world.rotation.y)*0.09;
+    world.rotation.x += (targetRX - world.rotation.x)*0.09;
+    pen.position.y = PEN_Y + Math.sin(t*1.25)*0.02 - press*0.085;
+    pen.rotation.z = PEN_RZ + press*0.075 + Math.sin(t*0.85)*0.012;
+    if(visible && !document.hidden) renderer.render(scene, camera);
+  }
+  tick();
+}
+    function enableFallbackTilt(mount){
+      if(!mount || mount.dataset.tiltDone) return;
+      mount.dataset.tiltDone = '1';
+      var inner = mount.querySelector('.scene-fallback');
+      if(!inner) return;
+      mount.style.perspective = '800px';
+      inner.style.transition = 'transform .25s ease';
+      inner.style.willChange = 'transform';
+      function move(ev){
+        var r = mount.getBoundingClientRect();
+        if(!r.width) return;
+        var nx = ((ev.clientX - r.left)/r.width)*2 - 1;
+        var ny = ((ev.clientY - r.top)/r.height)*2 - 1;
+        inner.style.transform = 'rotateY(' + (nx*14) + 'deg) rotateX(' + (-ny*10) + 'deg) scale(1.05)';
+      }
+      function reset(){ inner.style.transform = ''; }
+      mount.addEventListener('pointermove', move);
+      mount.addEventListener('pointerdown', move);
+      mount.addEventListener('pointerleave', reset);
+      mount.addEventListener('pointercancel', reset);
+    }
+    function bootPenScene(){
+      var mount = document.getElementById('pen-scene');
+      if(!mount) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        initPenScene(THREE, mount, reduce);
+        if(!mount.classList.contains('is-live') && !reduce) enableFallbackTilt(mount);
+      } catch(e) { mount.classList.add('is-fallback'); if(!reduce) enableFallbackTilt(mount); }
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPenScene);
+    else bootPenScene();
+  </script>
+</BaseLayout>

@@ -1,0 +1,61 @@
+---
+import CoverArt from './CoverArt.astro';
+import { categoryLabel, formatDate, UI, type ArticleEntry, type Lang } from '../lib/articles';
+
+interface Props { article: ArticleEntry; lang: Lang; }
+const { article, lang } = Astro.props;
+const ui = UI[lang];
+const isAr = lang === 'ar';
+---
+<article class="story-card" data-cat={article.meta.category}>
+  <a class="story-cover" href={`/${lang}/articles/${article.slug}/`} aria-label={article.meta.title}>
+    <CoverArt category={article.meta.category} title={article.meta.title} cover={article.meta.cover} />
+  </a>
+  <div class="story-body">
+    <a class="story-cat" href={`/${lang}/category/${article.meta.category}/`}>{categoryLabel(article.meta.category, lang)}</a>
+    <h3><a href={`/${lang}/articles/${article.slug}/`}>{article.meta.title}</a></h3>
+    <p>{article.meta.description}</p>
+    <div class="byline">
+      {isAr ? 'بقلم' : 'By'} <a href={`/${lang}/about/`}>{ui.byTeam}</a>
+      {', '}{formatDate(article.meta.date, lang)}{', '}{isAr ? 'في' : 'in'}{' '}
+      <a href={`/${lang}/category/${article.meta.category}/`}>{categoryLabel(article.meta.category, lang)}</a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .story-card{display:flex;flex-direction:column;height:100%}
+  .story-cover{display:block;border-radius:6px;overflow:hidden;aspect-ratio:16/9}
+  .story-cover :global(.cover-art){min-height:0}
+  .story-body{padding:14px 2px 0;display:flex;flex-direction:column;gap:7px;flex:1}
+  .story-cat{
+    align-self:flex-start;color:var(--accent) !important;font-weight:700;font-size:.8rem;
+    
+  }
+  [dir='rtl'] .story-cat{text-transform:none;letter-spacing:0}
+  .story-cat:hover{text-decoration:underline}
+  h3{margin:0;font-size:1.14rem;line-height:1.55;font-weight:700}
+  h3 a:hover{color:var(--accent)}
+  .story-body p{margin:0;color:#515151;font-size:.94rem;flex:1}
+  .byline{color:#666666;font-size:.85rem}
+  .byline a{color:#737373;font-weight:600}
+  .byline a:hover{color:var(--accent)}
+
+  /* Rich card surface */
+  .story-card{background:var(--paper);border:1px solid var(--card-line);border-top:4px solid var(--cat);border-radius:16px;overflow:hidden;box-shadow:var(--card-shadow);transition:transform .25s ease,box-shadow .25s ease}
+  .story-card:hover{transform:translateY(-5px);box-shadow:0 20px 40px rgba(15,23,42,.15)}
+  .story-cover{border-radius:0}
+  .story-cover :global(.cover-img){transition:transform .5s ease}
+  .story-card:hover :global(.cover-img){transform:scale(1.07)}
+  .story-body{padding:18px 18px 16px;background:var(--paper)}
+  .story-cat{background:var(--cat-soft);color:var(--cat) !important;border-radius:999px;padding:3px 12px;font-size:.78rem;font-weight:800}
+  .story-cat:hover{text-decoration:none;filter:brightness(.96)}
+  h3{font-size:1.24rem}
+  .story-body p{color:#4b5563}
+  .byline{color:#64748b}
+  .byline a{color:#475569}
+
+  /* Alignment polish */
+  h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .story-body p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+</style>

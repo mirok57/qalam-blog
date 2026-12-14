@@ -1,0 +1,652 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CATEGORIES } from '../lib/articles';
+const SB_DEFAULT_URL = import.meta.env.PUBLIC_SUPABASE_URL ?? 'https://snafqnlayirbjxdqqcbh.supabase.co';
+const SB_DEFAULT_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNuYWZxbmxheWlyYmp4ZHFxY2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDQ1MDYsImV4cCI6MjExMjQyMDUwNn0.T_1UDbM74S-Ykdeq9YnnMBe0SCyMHCzQci9640e6wnQ';
+---
+<BaseLayout
+  lang="ar"
+  title="لوحة نشر المقالات | قَلَم"
+  description="واجهة نشر مقالات قَلَم: كتابة ومعاينة وتوليد ملفات جاهزة للنشر والفهرسة."
+  canonicalPath="/admin/"
+  noindex={true}
+>
+  <style>
+    .admin{padding:34px 0 10px}
+    .admin h1{font-size:2rem;margin:0 0 6px;font-weight:800}
+    .lead{color:#515151;max-width:760px;margin:0 0 26px}
+    .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:start}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px}
+    .panel h2{margin:0 0 16px;font-size:1.3rem}
+    label{display:block;font-weight:700;font-size:.92rem;margin:16px 0 6px;color:var(--ink)}
+    label:first-of-type{margin-top:0}
+    .hint{display:block;font-weight:400;color:var(--muted);font-size:.83rem;margin-top:3px}
+    input[type="text"],input[type="date"],select,textarea{
+      width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;
+      font:inherit;font-size:.98rem;background:#fff;color:var(--ink);
+    }
+    textarea{line-height:1.85;resize:vertical}
+    input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}
+    .toolbar button{
+      border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 15px;
+      font:inherit;font-size:.87rem;cursor:pointer;font-weight:600;color:var(--ink);
+    }
+    .toolbar button:hover{border-color:var(--accent);color:var(--accent)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+    .btn-danger{background:#fff;color:#b91c1c !important;border:1.5px solid #fecaca}
+    .status{
+      display:none;margin-top:16px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;
+      border-radius:12px;padding:12px 16px;font-size:.93rem;white-space:pre-line;
+    }
+    .status.show{display:block}
+    .status.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+    .cover-picker{
+      border:1.5px dashed #cbd5e1;border-radius:14px;padding:16px;text-align:center;background:var(--soft);
+    }
+    .cover-picker img{max-width:100%;border-radius:10px;margin-top:12px;display:none}
+    .preview{position:sticky;top:96px}
+    .p-cat{color:var(--accent);font-weight:700;font-size:.85rem}
+    .p-title{font-size:1.55rem;line-height:1.5;margin:8px 0;font-weight:800}
+    .p-desc{color:#515151;margin:0}
+    .p-meta{color:#8f8f8f;font-size:.86rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin:16px 0}
+    .p-cover{display:none;width:100%;border-radius:12px;margin-bottom:16px}
+    .p-body{color:#2e2e2e;font-size:1.02rem}
+    .p-body h2{font-size:1.3rem;margin:1.5em 0 .5em}
+    .p-body blockquote{border-inline-start:4px solid var(--accent);background:var(--soft);margin:1.2em 0;padding:12px 18px;border-radius:10px}
+    .p-body ul,.p-body ol{padding-inline-start:1.4em}
+    .steps{margin-top:24px}
+    .steps ol{padding-inline-start:1.4em;color:#2e2e2e}
+    .steps li{margin:10px 0}
+    .steps a{color:var(--accent);font-weight:600}
+    .expected-url{
+      direction:ltr;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:10px;
+      padding:9px 14px;font-size:.88rem;word-break:break-all;margin-top:8px;font-family:ui-monospace,Consolas,monospace;
+    }
+    @media(max-width:960px){.grid{grid-template-columns:1fr}.preview{position:static}.row2{grid-template-columns:1fr}}
+  
+    .sb-panel{margin-bottom:24px;border:2px solid #dbeafe;background:linear-gradient(180deg,#f5f9ff,#ffffff)}
+    .sb-panel h2{color:var(--accent)}
+    .sb-panel details{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+    .sb-panel summary{cursor:pointer;font-weight:700;font-size:.9rem}
+  </style>
+
+  <main class="wrap admin">
+    <h1>لوحة نشر المقالات</h1>
+    <p class="lead">
+      اكتب المقال هنا، عاينه مباشرة، ثم انشره مباشرة إلى موقع المجلة من لوحة «النشر المباشر» أدناه (أو حمّل ملفاته كنسخة احتياطية).
+      سيُعاد بناء الموقع تلقائياً، وستظهر الصفحة الجديدة في الصفحة الرئيسية والتصنيف و<strong>خريطة الموقع</strong>
+      — ثم اطلب فهرسة رابطها من Google Search Console لتصل إليها جوجل من اليوم الأول.
+    </p>
+
+    <section class="panel sb-panel" aria-label="النشر المباشر">
+      <h2>النشر المباشر من داخل الموقع</h2>
+      <div id="sbLoginBox">
+        <div class="row2">
+          <div>
+            <label for="sbEmail">البريد الإلكتروني للمشرف</label>
+            <input type="email" id="sbEmail" dir="ltr" placeholder="admin@example.com" autocomplete="username" />
+          </div>
+          <div>
+            <label for="sbPass">كلمة المرور</label>
+            <input type="password" id="sbPass" dir="ltr" autocomplete="current-password" />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-accent" id="btnSbLogin">تسجيل الدخول</button>
+          <button type="button" class="btn btn-outline" id="btnSbSignup">إنشاء حساب المحرر (أول مرة)</button>
+          <button type="button" class="btn-link" id="btnSbReset">نسيت كلمة المرور؟</button>
+        </div>
+        <span class="hint">سجّل الدخول بحساب المشرف في Supabase. بعد الدخول تكتب المقال في النموذج بالأسفل وتضغط «نشر المقال في الموقع» فيظهر على الموقع مباشرة.</span>
+        <div class="status" id="sbStatusLogin" role="status"></div>
+      </div>
+      <div id="sbUserBox" style="display:none">
+        <p style="margin:0 0 4px">مرحباً بك، <strong id="sbUserEmail" dir="ltr"></strong></p>
+        <div class="actions">
+          <button type="button" class="btn btn-accent" id="btnSbPublish">نشر المقال في الموقع</button>
+          <button type="button" class="btn" id="btnSbDraft">حفظ كمسودة</button>
+          <button type="button" class="btn btn-outline" id="btnSbLogout">تسجيل الخروج</button>
+        </div>
+        <span class="hint">يُحفظ المقال وغلافه في Supabase ثم تُعاد بناء صفحات الموقع تلقائياً عبر Deploy Hook فيظهر المقال على الموقع وفي خريطة جوجل خلال دقيقة أو دقيقتين.</span>
+        <div class="status" id="sbStatus" role="status"></div>
+      </div>
+      <details>
+        <summary>إعدادات الاتصال (تُملأ تلقائياً — لا تعدّلها إلا عند الحاجة)</summary>
+        <label for="sbUrl">رابط مشروع Supabase</label>
+        <input type="text" id="sbUrl" dir="ltr" value={SB_DEFAULT_URL} />
+        <label for="sbKey">المفتاح العام (Anon Key)</label>
+        <input type="text" id="sbKey" dir="ltr" value={SB_DEFAULT_KEY} />
+        <label for="sbHook">رابط Deploy Hook من Vercel <span class="hint">من لوحة Vercel: Project ← Settings ← Git ← Deploy Hooks. يُحفظ في متصفحك فقط — لا تُشاركه مع أحد لأنه يُعيد بناء الموقع عند استدعائه.</span></label>
+        <input type="text" id="sbHook" dir="ltr" placeholder="https://api.vercel.com/v1/integrations/deploy/..." />
+      </details>
+    </section>
+
+    <div class="grid">
+      <section class="panel" aria-label="نموذج كتابة المقال">
+        <h2>مقال جديد</h2>
+
+        <div class="row2">
+          <div>
+            <label for="fLang">لغة المقال</label>
+            <select id="fLang">
+              <option value="ar">العربية — ar</option>
+              <option value="en">English — en</option>
+            </select>
+          </div>
+          <div>
+            <label for="fCat">التصنيف</label>
+            <select id="fCat">
+              {CATEGORIES.map((c) => <option value={c.slug}>{c.ar} — {c.en}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <label for="fTitle">عنوان المقال *</label>
+        <input type="text" id="fTitle" placeholder="مثال: كيف غيّر الذكاء الاصطناعي سوق العمل؟" />
+
+        <label for="fSlug">الرابط المختصر (Slug) *
+          <span class="hint">بحروف إنجليزية صغيرة وشرطات فقط، مثال: <span dir="ltr">how-ai-changed-work</span> — سيتكوّن تلقائياً من العنوان الإنجليزي. للعناوين العربية اكتبه بنفسك.</span>
+        </label>
+        <input type="text" id="fSlug" dir="ltr" placeholder="how-ai-changed-work" />
+
+        <label for="fDesc">وصف المقال (يظهر في نتائج جوجل) * <span class="hint"><span id="descCount">0</span>/160 حرفاً — اجعله تلخيصاً صادقاً للمقال.</span></label>
+        <textarea id="fDesc" rows="2" maxlength="220" placeholder="سطر أو سطران يلخصان المقال ويغريان بالنقر في نتائج البحث..."></textarea>
+
+        <div class="row2">
+          <div>
+            <label for="fDate">تاريخ النشر</label>
+            <input type="date" id="fDate" />
+          </div>
+          <div>
+            <label for="fTags">الوسوم <span class="hint">افصل بينها بفاصلة</span></label>
+            <input type="text" id="fTags" placeholder="الذكاء الاصطناعي, العمل, المستقبل" />
+          </div>
+        </div>
+
+        <label>صورة الغلاف</label>
+        <div class="cover-picker">
+          <input type="file" id="fCover" accept="image/*" />
+          <div class="hint">اختر صورة — ستُحمّل جاهزة باسم <span dir="ltr">slug.jpg</span> لرفعها إلى مجلد <span dir="ltr">public/covers</span></div>
+          <img id="coverPreview" alt="معاينة صورة الغلاف" />
+        </div>
+
+        <label for="fBody">نص المقال * <span class="hint"><span id="wordCount">0</span> كلمة • وقت القراءة التقديري: <span id="minCount">1</span> دقيقة</span></label>
+        <div class="toolbar">
+          <button type="button" data-insert="h2">عنوان فرعي</button>
+          <button type="button" data-insert="list">قائمة</button>
+          <button type="button" data-insert="quote">اقتباس</button>
+          <button type="button" data-insert="bold">غامق</button>
+        </div>
+        <textarea id="fBody" rows="16" placeholder={"اكتب مقالك هنا...\n\n## عنوان فرعي\n\n- نقطة أولى\n- نقطة ثانية\n\n> اقتباس مهم"}></textarea>
+
+        <div class="actions">
+          <button type="button" class="btn btn-accent" id="btnMd">تحميل ملف المقال (.md)</button>
+          <button type="button" class="btn" id="btnCover">تحميل صورة الغلاف</button>
+          <button type="button" class="btn btn-outline" id="btnCopy">نسخ رابط المقال المتوقع</button>
+          <button type="button" class="btn btn-danger" id="btnClear">مسح المسودة</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+
+        <label>رابط المقال بعد النشر</label>
+        <div class="expected-url" id="expectedUrl">—</div>
+      </section>
+
+      <aside class="panel preview" aria-label="معاينة حية">
+        <h2>معاينة حية</h2>
+        <div class="p-cat" id="pCat">—</div>
+        <h3 class="p-title" id="pTitle">عنوان المقال سيظهر هنا</h3>
+        <p class="p-desc" id="pDesc">وصف قصير يلخص المقال...</p>
+        <div class="p-meta" id="pMeta">بقلم فريق قَلَم</div>
+        <img class="p-cover" id="pCover" alt="غلاف المقال" />
+        <div class="p-body" id="pBody"><p style="color:#8f8f8f">ابدأ الكتابة في النموذج وستظهر المعاينة هنا مباشرة.</p></div>
+      </aside>
+    </div>
+
+    <section class="panel steps">
+      <h2>خطوات النشر في جوجل من اليوم الأول</h2>
+      <ol>
+        <li><strong>الأسهل — النشر المباشر:</strong> سجّل دخول المشرف في لوحة «النشر المباشر» أعلى هذه الصفحة، املأ النموذج، ثم اضغط <strong>«نشر المقال في الموقع»</strong>. يُحفظ المقال وغلافه في Supabase وتُعاد بناء صفحات الموقع عبر Deploy Hook خلال دقيقة أو دقيقتين.</li>
+        <li>اطلب فهرسة رابط المقال الجديد (الخطوة التالية) مرة واحدة لتسريع وصول جوجل إليه — ستظهر الصفحة مربوطة من الرئيسية والتصنيف وداخلة في <span dir="ltr">sitemap-index.xml</span> تلقائياً بعد إعادة البناء.</li>
+        <li><strong>طريقة احتياطية:</strong> أزرار تحميل ملف (.md) وصورة الغلاف بالأسفل تولّد ملفات جاهزة لرفعها يدوياً إلى GitHub (المقالات إلى <span dir="ltr">src/articles/ar</span> أو <span dir="ltr">src/articles/en</span> والغلاف إلى <span dir="ltr">public/covers</span>) مثل قبل.</li>
+        <li>افتح <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console</a> ← أداة فحص الرابط (URL Inspection) ← الصق رابط المقال الجديد ← <strong>طلب الفهرسة</strong> مرة واحدة.</li>
+        <li>شارك الرابط (واتساب/منصات التواصل) لبناء أول روابط خارجية — الروابط الداخلية والخارجية هي طريق جوجل للزحف والفهرسة، وليست الخريطة وحدها.</li>
+      </ol>
+      <p style="color:var(--muted);font-size:.9rem;margin:0">
+        ملاحظة: تُحفظ مسودة الكتابة تلقائياً في هذا المتصفح. النشر المباشر يرسل المقال إلى قاعدة بيانات Supabase الخاصة بالمجلة فقط، ولا يُحفظ أو يُنشر أي محتوى إلا بعد تسجيل دخول المشرف.
+      </p>
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var els = {
+        lang: $('fLang'), title: $('fTitle'), slug: $('fSlug'), desc: $('fDesc'),
+        cat: $('fCat'), date: $('fDate'), tags: $('fTags'), cover: $('fCover'),
+        body: $('fBody'), status: $('status'),
+      };
+      var coverFile = null, coverURL = null, slugTouched = false;
+      var CAT_LABELS = { ai: 'الذكاء الاصطناعي', sports: 'كرة القدم', politics: 'سياسة', economy: 'اقتصاد', opinion: 'رأي وقصص' };
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function slugify(s) {
+        var out = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70);
+        return out.replace(/-+$/g, '');
+      }
+      function todayISO() {
+        var d = new Date();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + m + '-' + day;
+      }
+      function wordsOf(t) { return (String(t).match(/\S+/g) || []).length; }
+      function minutesOf(t) { return Math.max(1, Math.ceil(wordsOf(t) / 180)); }
+      function finalSlug() {
+        var s = slugify(els.slug.value || '');
+        if (!s) {
+          var d = new Date();
+          var pad = function (n) { return String(n).padStart(2, '0'); };
+          s = 'article-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+        }
+        return s;
+      }
+      function expectedURL() {
+        var lang = els.lang.value === 'en' ? 'en' : 'ar';
+        return location.origin + '/' + lang + '/articles/' + finalSlug() + '/';
+      }
+      function fmtDate(iso, lang) {
+        if (!iso) return '';
+        try {
+          return new Date(iso + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-MA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        } catch (e) { return iso; }
+      }
+      function renderMarkdown(src) {
+        var lines = String(src).split('\n');
+        var html = '', inUl = false, inOl = false, para = [];
+        function closeLists() { if (inUl) { html += '</ul>'; inUl = false; } if (inOl) { html += '</ol>'; inOl = false; } }
+        function flushPara() { if (para.length) { html += '<p>' + para.join(' ') + '</p>'; para = []; } }
+        function inline(s) {
+          return esc(s)
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+        }
+        lines.forEach(function (raw) {
+          var line = raw.trim();
+          if (!line) { flushPara(); closeLists(); return; }
+          if (line.indexOf('## ') === 0) { flushPara(); closeLists(); html += '<h2>' + inline(line.slice(3)) + '</h2>'; return; }
+          if (line.indexOf('### ') === 0) { flushPara(); closeLists(); html += '<h2>' + inline(line.slice(4)) + '</h2>'; return; }
+          if (line.indexOf('> ') === 0 || line === '>') { flushPara(); closeLists(); html += '<blockquote>' + inline(line.replace(/^>\s?/, '')) + '</blockquote>'; return; }
+          if (line.indexOf('- ') === 0) {
+            flushPara();
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += '<li>' + inline(line.slice(2)) + '</li>'; return;
+          }
+          var m = line.match(/^\d+\.\s+(.*)$/);
+          if (m) {
+            flushPara();
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += '<li>' + inline(m[1]) + '</li>'; return;
+          }
+          closeLists();
+          para.push(inline(line));
+        });
+        flushPara(); closeLists();
+        return html || '<p style="color:#8f8f8f">ابدأ الكتابة في النموذج وستظهر المعاينة هنا مباشرة.</p>';
+      }
+      function showStatus(msg, isErr) {
+        els.status.textContent = msg;
+        els.status.classList.add('show');
+        els.status.classList.toggle('err', !!isErr);
+      }
+      function saveDraft() {
+        try {
+          localStorage.setItem('qalam-admin-draft', JSON.stringify({
+            lang: els.lang.value, title: els.title.value, slug: els.slug.value,
+            desc: els.desc.value, cat: els.cat.value, date: els.date.value,
+            tags: els.tags.value, body: els.body.value, slugTouched: slugTouched,
+          }));
+        } catch (e) {}
+      }
+      function update() {
+        var body = els.body.value;
+        var lang = els.lang.value;
+        $('descCount').textContent = els.desc.value.length;
+        $('wordCount').textContent = wordsOf(body);
+        $('minCount').textContent = minutesOf(body);
+        $('pCat').textContent = CAT_LABELS[els.cat.value] || els.cat.value;
+        $('pTitle').textContent = els.title.value.trim() || 'عنوان المقال سيظهر هنا';
+        $('pDesc').textContent = els.desc.value.trim() || 'وصف قصير يلخص المقال...';
+        $('pMeta').textContent = 'بقلم فريق قَلَم • ' + fmtDate(els.date.value, lang) + ' • في ' + (CAT_LABELS[els.cat.value] || '');
+        var pc = $('pCover');
+        if (coverURL) { pc.src = coverURL; pc.style.display = 'block'; } else { pc.style.display = 'none'; }
+        $('pBody').innerHTML = renderMarkdown(body);
+        $('expectedUrl').textContent = expectedURL();
+        saveDraft();
+      }
+      function buildMarkdown() {
+        var slug = finalSlug();
+        var tags = els.tags.value.split(/[,\u060c]/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var fm = [];
+        fm.push('---');
+        fm.push('title: ' + JSON.stringify(els.title.value.trim()));
+        fm.push('description: ' + JSON.stringify(els.desc.value.trim()));
+        fm.push('date: ' + (els.date.value || todayISO()));
+        fm.push('category: ' + els.cat.value);
+        if (coverFile) fm.push('cover: "/covers/' + slug + '.jpg"');
+        if (tags.length) fm.push('tags: ' + JSON.stringify(tags));
+        fm.push('minutes: ' + minutesOf(els.body.value));
+        fm.push('---');
+        fm.push('');
+        return { md: fm.join('\n') + '\n' + els.body.value.replace(/\s+$/, '') + '\n', slug: slug };
+      }
+      function downloadBlob(blob, name) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }
+      function validate() {
+        var errs = [];
+        if (!els.title.value.trim()) errs.push('أضف عنوان المقال.');
+        if (!els.desc.value.trim()) errs.push('أضف وصف المقال (يظهر في نتائج جوجل).');
+        if (!els.body.value.trim()) errs.push('اكتب نص المقال.');
+        var rawSlug = els.slug.value.trim();
+        if (rawSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rawSlug)) errs.push('الرابط المختصر يجب أن يكون بحروف إنجليزية صغيرة وشرطات فقط.');
+        return errs;
+      }
+
+      // init
+      els.date.value = todayISO();
+      try {
+        var saved = JSON.parse(localStorage.getItem('qalam-admin-draft') || 'null');
+        if (saved) {
+          els.lang.value = saved.lang || 'ar'; els.title.value = saved.title || '';
+          els.slug.value = saved.slug || ''; els.desc.value = saved.desc || '';
+          els.cat.value = saved.cat || 'ai'; if (saved.date) els.date.value = saved.date;
+          els.tags.value = saved.tags || ''; els.body.value = saved.body || '';
+          slugTouched = !!saved.slugTouched;
+        }
+      } catch (e) {}
+
+      els.title.addEventListener('input', function () {
+        if (!slugTouched) {
+          var s = slugify(els.title.value);
+          if (s) els.slug.value = s;
+          else if (els.slug.value.indexOf('article-') === 0) els.slug.value = '';
+        }
+        update();
+      });
+      els.slug.addEventListener('input', function () { slugTouched = true; update(); });
+      [els.lang, els.desc, els.cat, els.date, els.tags, els.body].forEach(function (el) {
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      });
+      els.cover.addEventListener('change', function () {
+        var f = els.cover.files && els.cover.files[0];
+        if (!f) return;
+        coverFile = f;
+        if (coverURL) URL.revokeObjectURL(coverURL);
+        coverURL = URL.createObjectURL(f);
+        var prev = $('coverPreview');
+        prev.src = coverURL; prev.style.display = 'block';
+        update();
+        showStatus('تم اختيار صورة الغلاف. ستُضمَّن في ملف المقال وتُحمَّل عند الضغط على «تحميل صورة الغلاف».');
+      });
+      document.querySelectorAll('[data-insert]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var kind = btn.getAttribute('data-insert');
+          var ta = els.body;
+          var start = ta.selectionStart || ta.value.length;
+          var end = ta.selectionEnd || ta.value.length;
+          var sel = ta.value.slice(start, end);
+          var snippets = {
+            h2: '\n\n## ' + (sel || 'عنوان فرعي') + '\n\n',
+            list: '\n- ' + (sel || 'نقطة جديدة') + '\n',
+            quote: '\n> ' + (sel || 'اقتباس مهم من المقال') + '\n\n',
+            bold: '**' + (sel || 'نص مهم') + '**',
+          };
+          var ins = snippets[kind] || '';
+          ta.value = ta.value.slice(0, start) + ins + ta.value.slice(end);
+          ta.focus();
+          update();
+        });
+      });
+      $('btnMd').addEventListener('click', function () {
+        var errs = validate();
+        if (errs.length) { showStatus('يرجى تصحيح ما يلي:\n• ' + errs.join('\n• '), true); return; }
+        var built = buildMarkdown();
+        downloadBlob(new Blob([built.md], { type: 'text/markdown;charset=utf-8' }), built.slug + '.md');
+        showStatus(
+          'تم تحميل ملف المقال: ' + built.slug + '.md\n' +
+          'ارفعه إلى: src/articles/' + els.lang.value + '/\n' +
+          'رابط المقال بعد النشر: ' + expectedURL()
+        );
+      });
+      $('btnCover').addEventListener('click', function () {
+        if (!coverFile) { showStatus('لم تختر صورة غلاف بعد. اختر صورة أولاً، أو انشر المقال بدون غلاف (سيظهر غلاف فني ملوّن بدلاً من الصورة).', true); return; }
+        var slug = finalSlug();
+        var img = new Image();
+        img.onload = function () {
+          var maxW = 1200;
+          var scale = Math.min(1, maxW / img.width);
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            if (!blob) { showStatus('تعذّرت معالجة الصورة.', true); return; }
+            downloadBlob(blob, slug + '.jpg');
+            showStatus('تم تحميل صورة الغلاف: ' + slug + '.jpg\nارفعه إلى: public/covers/');
+          }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { showStatus('تعذّر قراءة ملف الصورة المختار.', true); };
+        img.src = coverURL;
+      });
+      $('btnCopy').addEventListener('click', function () {
+        var url = expectedURL();
+        function done() { showStatus('نُسخ الرابط المتوقع للمقال:\n' + url); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, function () { showStatus('انسخ الرابط يدوياً:\n' + url); });
+        } else { showStatus('انسخ الرابط يدوياً:\n' + url); }
+      });
+      $('btnClear').addEventListener('click', function () {
+        if (!confirm('مسح كل حقول المقال والمسودة المحفوظة؟')) return;
+        [els.title, els.slug, els.desc, els.tags, els.body].forEach(function (el) { el.value = ''; });
+        els.cat.value = 'ai'; els.lang.value = 'ar'; els.date.value = todayISO();
+        els.cover.value = ''; coverFile = null;
+        if (coverURL) { URL.revokeObjectURL(coverURL); coverURL = null; }
+        $('coverPreview').style.display = 'none';
+        slugTouched = false;
+        try { localStorage.removeItem('qalam-admin-draft'); } catch (e) {}
+        update();
+        showStatus('تم مسح المسودة. يمكنك البدء من جديد.');
+      });
+
+      // ===== Supabase direct publishing (in-site) =====
+      var SB = { token: null, email: '' };
+      function sbSettings() {
+        return {
+          url: ($('sbUrl').value || '').trim().replace(/\/$/, ''),
+          key: ($('sbKey').value || '').trim(),
+          hook: ($('sbHook').value || '').trim()
+        };
+      }
+      function sbSaveSettings() {
+        try { localStorage.setItem('qalam-sb-settings', JSON.stringify(sbSettings())); } catch (e) {}
+      }
+      function sbLoadSettings() {
+        try {
+          var s = JSON.parse(localStorage.getItem('qalam-sb-settings') || 'null');
+          if (!s) return;
+          if (s.url) $('sbUrl').value = s.url;
+          if (s.key) $('sbKey').value = s.key;
+          if (s.hook) $('sbHook').value = s.hook;
+        } catch (e) {}
+      }
+      function sbMsg(id, msg, isErr) {
+        var el = $(id); if (!el) return;
+        el.textContent = msg; el.classList.add('show'); el.classList.toggle('err', !!isErr);
+      }
+      function sbHeaders(withAuth) {
+        var s = sbSettings();
+        var h = { apikey: s.key, 'Content-Type': 'application/json' };
+        h.Authorization = 'Bearer ' + (withAuth && SB.token ? SB.token : s.key);
+        return h;
+      }
+      function sbShowUser() {
+        $('sbLoginBox').style.display = 'none';
+        $('sbUserBox').style.display = 'block';
+        $('sbUserEmail').textContent = SB.email || '';
+      }
+      function sbShowLogin() {
+        $('sbLoginBox').style.display = 'block';
+        $('sbUserBox').style.display = 'none';
+      }
+      function sbStoreSession(data) {
+        SB.token = data.access_token;
+        SB.email = (data.user && data.user.email) || $('sbEmail').value.trim();
+        try { localStorage.setItem('qalam-sb-session', JSON.stringify({ token: SB.token, refresh: data.refresh_token || '', email: SB.email })); } catch (e) {}
+        sbShowUser();
+      }
+      function sbAuth(mode) {
+        var s = sbSettings();
+        if (!s.url || !s.key) { sbMsg('sbStatusLogin', 'أكمل رابط المشروع والمفتاح في إعدادات الاتصال أسفل اللوحة.', true); return; }
+        var email = $('sbEmail').value.trim(), pass = $('sbPass').value;
+        if (!email || !pass) { sbMsg('sbStatusLogin', 'أدخل البريد الإلكتروني وكلمة المرور.', true); return; }
+        var path = mode === 'signup' ? '/auth/v1/signUp' : '/auth/v1/token?grant_type=password';
+        sbMsg('sbStatusLogin', mode === 'signup' ? 'جارٍ إنشاء الحساب...' : 'جارٍ تسجيل الدخول...');
+        fetch(s.url + path, { method: 'POST', headers: { apikey: s.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: pass }) })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            if (res.ok && res.d && res.d.access_token) { sbStoreSession(res.d); sbMsg('sbStatus', 'تم تسجيل الدخول بنجاح. اكتب المقال في النموذج بالأسفل ثم اضغط «نشر المقال في الموقع».'); return; }
+            if (mode === 'signup' && res.ok && res.d && res.d.user) { sbMsg('sbStatusLogin', 'تم إنشاء الحساب. إن طلب تأكيد البريد فأكّده من صندوق الوارد ثم سجّل الدخول — وبعدها يجب ربط الحساب كمشرف (administrator_roles) لتفعيل النشر.'); return; }
+            var m = (res.d && (res.d.msg || res.d.message || res.d.error_description)) || 'تعذر إتمام العملية.';
+            if (/Invalid login/i.test(m)) m = 'بيانات الدخول غير صحيحة — تأكد من البريد وكلمة المرور.';
+            if (/already.*registered|already exists|already been registered/i.test(m)) m = 'هذا البريد مسجل مسبقاً — سجّل الدخول مباشرة.';
+            sbMsg('sbStatusLogin', m, true);
+          })
+          .catch(function () { sbMsg('sbStatusLogin', 'تعذر الاتصال بـ Supabase. تحقق من الرابط والمفتاح ومن اتصال الإنترنت.', true); });
+      }
+      function sbRestore() {
+        sbLoadSettings();
+        var sess = null;
+        try { sess = JSON.parse(localStorage.getItem('qalam-sb-session') || 'null'); } catch (e) {}
+        if (!sess || !sess.token) return;
+        SB.token = sess.token; SB.email = sess.email || '';
+        var s = sbSettings();
+        fetch(s.url + '/auth/v1/user', { headers: { apikey: s.key, Authorization: 'Bearer ' + SB.token } })
+          .then(function (r) { if (r.ok) sbShowUser(); else throw new Error('expired'); })
+          .catch(function () { SB.token = null; try { localStorage.removeItem('qalam-sb-session'); } catch (e) {} });
+      }
+      function sbCoverBlob() {
+        return new Promise(function (resolve) {
+          if (!coverFile) { resolve(null); return; }
+          var img = new Image();
+          img.onload = function () {
+            var maxW = 1200, scale = Math.min(1, maxW / img.width);
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.82);
+          };
+          img.onerror = function () { resolve(null); };
+          img.src = coverURL;
+        });
+      }
+      function sbPublish(status) {
+        var errs = validate();
+        if (errs.length) { sbMsg('sbStatus', 'يرجى تصحيح ما يلي:\n• ' + errs.join('\n• '), true); return; }
+        if (els.title.value.trim().length > 240) { sbMsg('sbStatus', 'العنوان طويل جداً (الحد الأقصى 240 حرفاً). اختصره قليلاً.', true); return; }
+        if (!SB.token) { sbMsg('sbStatus', 'سجل الدخول أولاً من الأعلى.', true); return; }
+        var s = sbSettings();
+        var slug = finalSlug();
+        var lang = els.lang.value;
+        var desc = els.desc.value.trim();
+        var tags = els.tags.value.split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var dateVal = els.date.value || todayISO();
+        sbMsg('sbStatus', status === 'published' ? 'جارٍ نشر المقال في الموقع...' : 'جارٍ حفظ المسودة...');
+        sbCoverBlob().then(function (blob) {
+          var coverPath = lang + '-' + slug + '.jpg';
+          if (!blob) return null;
+          return fetch(s.url + '/storage/v1/object/article-covers/' + coverPath, {
+            method: 'POST',
+            headers: { apikey: s.key, Authorization: 'Bearer ' + SB.token, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+            body: blob
+          }).then(function (r) {
+            if (!r.ok) throw new Error('cover');
+            return s.url + '/storage/v1/object/public/article-covers/' + coverPath;
+          });
+        }).then(function (coverUrl) {
+          var row = {
+            slug: slug,
+            title: els.title.value.trim(),
+            language_code: lang,
+            text_direction: lang === 'ar' ? 'rtl' : 'ltr',
+            status: status,
+            content: els.body.value,
+            excerpt: desc.slice(0, 500),
+            meta_description: desc.slice(0, 320),
+            seo_title: els.title.value.trim().slice(0, 120),
+            author_name: lang === 'ar' ? 'فريق قَلَم' : 'QALAM Team',
+            published_at: status === 'published' ? new Date(dateVal + 'T00:00:00Z').toISOString() : null,
+            cover_image_path: coverUrl || null,
+            cover_image_alt: els.title.value.trim().slice(0, 300),
+            category: els.cat.value,
+            tags: tags
+          };
+          return fetch(s.url + '/rest/v1/articles?on_conflict=language_code,slug', {
+            method: 'POST',
+            headers: Object.assign(sbHeaders(true), { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+            body: JSON.stringify(row)
+          });
+        }).then(function (r) {
+          if (!r.ok) {
+            return r.text().then(function (txt) {
+              if (/row-level security|permission|violates/i.test(txt)) sbMsg('sbStatus', 'تم رفض الحفظ: هذا الحساب ليس مشرفاً بعد في قاعدة البيانات (يلزم سجل في administrator_roles). أرسل بريدك للإدارة لربطه كمشرف، أو استخدم تحميل ملف .md كبديل مؤقت.', true);
+              else sbMsg('sbStatus', 'تعذر حفظ المقال (خطأ ' + r.status + '). حاول مجدداً أو استخدم تحميل ملف .md كبديل.', true);
+              throw new Error('save-failed');
+            });
+          }
+          if (status !== 'published') { sbMsg('sbStatus', 'تم حفظ المسودة في قاعدة البيانات. يمكنك العودة لاحقاً وإكمالها ثم نشرها.'); return null; }
+          var doneMsg = 'تم نشر المقال بنجاح في قاعدة البيانات.\nالرابط المتوقع: ' + expectedURL() + '\nسيظهر على الموقع خلال دقيقة أو دقيقتين بعد إعادة البناء، ثم اطلب فهرسته من Google Search Console.';
+          var hook = sbSettings().hook;
+          if (!hook) { sbMsg('sbStatus', doneMsg + '\nتنبيه: لم تضبط Deploy Hook بعد في إعدادات الاتصال بالأسفل — أضِفه ليُعاد بناء الموقع تلقائياً بعد كل نشر.'); return null; }
+          return fetch(hook, { method: 'POST' })
+            .then(function () { sbMsg('sbStatus', doneMsg); })
+            .catch(function () { sbMsg('sbStatus', doneMsg + '\nتعذر إطلاق إعادة البناء تلقائياً — تحقق من رابط Deploy Hook أو أعد البناء يدوياً من Vercel.', true); });
+        }).catch(function (e) {
+          if (e && e.message === 'cover') sbMsg('sbStatus', 'تعذر رفع صورة الغلاف. أعد المحاولة، أو انشر بدون غلاف (سيظهر غلاف فني ملوّن بدلاً من الصورة).', true);
+        });
+      }
+      $('btnSbLogin').addEventListener('click', function () { sbAuth('login'); });
+      $('btnSbSignup').addEventListener('click', function () { sbAuth('signup'); });
+      $('btnSbReset').addEventListener('click', function () {
+        var s = sbSettings(), email = $('sbEmail').value.trim();
+        if (!email) { sbMsg('sbStatusLogin', 'أدخل بريدك أولاً ثم اضغط «نسيت كلمة المرور».', true); return; }
+        fetch(s.url + '/auth/v1/recover', { method: 'POST', headers: { apikey: s.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) })
+          .then(function () { sbMsg('sbStatusLogin', 'أرسلنا رابط استعادة كلمة المرور إلى بريدك (إن كان الحساب موجوداً).'); })
+          .catch(function () { sbMsg('sbStatusLogin', 'تعذر إرسال رابط الاستعادة الآن.', true); });
+      });
+      $('btnSbPublish').addEventListener('click', function () { sbPublish('published'); });
+      $('btnSbDraft').addEventListener('click', function () { sbPublish('draft'); });
+      $('btnSbLogout').addEventListener('click', function () {
+        SB.token = null; SB.email = '';
+        try { localStorage.removeItem('qalam-sb-session'); } catch (e) {}
+        sbShowLogin();
+      });
+      ['sbUrl', 'sbKey', 'sbHook'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', sbSaveSettings); });
+      sbRestore();
+      update();
+    })();
+  </script>
+</BaseLayout>

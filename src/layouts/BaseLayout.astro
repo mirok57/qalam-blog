@@ -1,0 +1,249 @@
+---
+import Icon from '../components/Icon.astro';
+import { CATEGORIES, UI, getAllArticles, type Lang } from '../lib/articles';
+
+interface Props {
+  lang?: Lang;
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  jsonLd?: object | null;
+  ogImage?: string;
+  noindex?: boolean;
+}
+const {
+  lang = 'ar',
+  title,
+  description = 'Qalam — مقالات يومية بالعربية والإنجليزية في الذكاء الاصطناعي وكرة القدم والسياسة والاقتصاد والرأي.',
+  canonicalPath,
+  jsonLd = null,
+  ogImage,
+  noindex = false,
+} = Astro.props;
+const ogImageUrl = ogImage ? new URL(ogImage, Astro.site ?? Astro.url.origin).href : null;
+
+const ui = UI[lang];
+const otherLang: Lang = lang === 'ar' ? 'en' : 'ar';
+const path = canonicalPath ?? `/${lang}/`;
+const canonical = new URL(path, Astro.site ?? Astro.url.origin).href;
+const altPath = path.startsWith('/ar/') ? path.replace('/ar/', '/en/')
+  : path.startsWith('/en/') ? path.replace('/en/', '/ar/')
+  : path === '/ar' ? '/en/' : path === '/en' ? '/ar/' : `/${otherLang}/`;
+const altAr = new URL(path.startsWith('/en/') ? altPath : path, Astro.site ?? Astro.url.origin).href;
+const altEn = new URL(path.startsWith('/ar/') ? altPath : path, Astro.site ?? Astro.url.origin).href;
+const latest = (await getAllArticles(lang)).slice(0, 3);
+const isAr = lang === 'ar';
+---
+<!doctype html>
+<html lang={lang} dir={isAr ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ?? (isAr ? 'قَلَم — مقالات يومية' : 'QALAM — Daily Articles')}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="ar" href={altAr} />
+    <link rel="alternate" hreflang="en" href={altEn} />
+    <link rel="alternate" hreflang="x-default" href={altAr} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="QALAM RSS" href="/rss.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QALAM" />
+    <meta property="og:title" content={title ?? 'QALAM'} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={isAr ? 'ar_MA' : 'en_GB'} />
+    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700;6..72,800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <style is:global>
+      :root{
+        --bg:#ffffff; --soft:#f5f5f4; --ink:#141414; --body:#2e2e2e;
+        --muted:#475569; --line:#e5e5e5; --accent:#1d4ed8; --accent-dark:#1e40af;
+        --dark:#111111; --radius:8px;
+        --font-display-en:"Newsreader",Georgia,"Times New Roman",serif;
+        --font-display-ar:"Amiri",Georgia,"Times New Roman",serif;
+        --font-sans-en:"Inter",-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;
+        --font-sans-ar:"Noto Kufi Arabic","Inter",Tahoma,Arial,sans-serif;
+      }
+      [dir='ltr']{--font-display:var(--font-display-en);--font-sans:var(--font-sans-en)}
+      [dir='rtl']{--font-display:var(--font-display-ar);--font-sans:var(--font-sans-ar)}
+      h1,h2,h3{font-family:var(--font-display)}
+      :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+      .reveal-once{animation:qalam-rise .7s cubic-bezier(.22,.61,.36,1) both}
+      @keyframes qalam-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){
+        html{scroll-behavior:auto}
+        *,*::before,*::after{animation:none !important;transition:none !important}
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0;background:var(--bg);color:var(--body);overflow-x:clip;
+        font-family:var(--font-sans);
+        line-height:1.8;font-size:16.5px;-webkit-font-smoothing:antialiased;
+      }
+      h1,h2,h3{color:var(--ink)}
+      a{color:inherit;text-decoration:none}
+      a:hover{color:var(--accent)}
+      .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+      .btn{
+        display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff !important;
+        padding:11px 22px;border-radius:8px;font-weight:600;border:0;cursor:pointer;font-size:.93rem;min-height:44px;
+      }
+      .btn:hover{background:var(--accent)}
+      .btn-accent{background:var(--accent)}
+      .btn-accent:hover{background:var(--accent-dark)}
+      .btn-outline{background:#fff;color:var(--ink) !important;border:1.5px solid var(--ink)}
+      .btn-outline:hover{background:var(--ink);color:#fff !important}
+      .btn-link{
+        display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;font-size:.93rem;
+        background:none;border:0;cursor:pointer;padding:0;
+      }
+      .btn-link:hover{color:var(--accent-dark);text-decoration:underline}
+
+      .site-header{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+      .header-inner{display:flex;align-items:center;gap:26px;padding:12px 0;flex-wrap:wrap}
+      .logo{font-weight:800;font-size:1.55rem;color:var(--ink);letter-spacing:-.5px;line-height:1.1}
+      .logo small{display:block;font-size:.68rem;font-weight:500;color:var(--muted);letter-spacing:0}
+      .main-nav{display:flex;gap:20px;flex-wrap:wrap;font-size:.94rem;font-weight:500;color:#333;flex:1}
+      .main-nav a{padding:6px 2px;display:inline-flex;align-items:center;min-height:44px}
+      .header-actions{display:flex;align-items:center;gap:10px;margin-inline-start:auto}
+      .lang-switch{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:.85rem}
+      .lang-switch a{padding:9px 14px;color:var(--muted);display:inline-flex;align-items:center;min-height:44px}
+      .lang-switch a.active{background:var(--ink);color:#fff;font-weight:700}
+
+      footer.site-footer{background:var(--soft);border-top:1px solid var(--line);margin-top:76px;color:#515151}
+      .footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1.3fr 1fr;gap:32px;padding:44px 0 26px}
+      footer.site-footer h3{margin:0 0 12px;font-size:1rem}
+      footer.site-footer ul{list-style:none;margin:0;padding:0}
+      footer.site-footer li{margin:8px 0;font-size:.94rem}
+      footer.site-footer a{color:#515151}
+      footer.site-footer a:hover{color:var(--accent)}
+      .copyright{border-top:1px solid var(--line);padding:16px 0;color:#666666;font-size:.88rem;text-align:center}
+      @media(max-width:900px){.footer-grid{grid-template-columns:1fr 1fr}}
+      @media(max-width:980px){
+        .header-inner{display:grid;grid-template-columns:auto 1fr auto;gap:10px 16px}
+        .main-nav{
+          order:3;grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;
+          padding:2px 0 6px;scrollbar-width:none;-ms-overflow-style:none;
+        }
+        .main-nav::-webkit-scrollbar{display:none}
+        .main-nav a{padding:4px 2px}
+        .header-actions{margin-inline-start:0}
+      }
+      @media(max-width:640px){
+        .footer-grid{grid-template-columns:1fr}
+        .logo{font-size:1.3rem}
+        .header-actions .btn{padding:7px 14px;font-size:.85rem}
+      }
+    
+      /* Rich editorial redesign (owner review, Dec 2026): layered paper, navy masthead, gold rule */
+      :root{--bg:#f3efe7;--paper:#fffdf9;--navy:#0d1526;--gold:#d97706;--gold-bright:#f59e0b;--cat:var(--accent);--cat-soft:#dbeafe;--card-line:#e7e0cf;--card-shadow:0 10px 28px rgba(15,23,42,.08)}
+      [data-cat='ai']{--cat:#1d4ed8;--cat-soft:#dbeafe}
+      [data-cat='sports']{--cat:#15803d;--cat-soft:#dcfce7}
+      [data-cat='politics']{--cat:#7c3aed;--cat-soft:#ede9fe}
+      [data-cat='economy']{--cat:#b45309;--cat-soft:#fef3c7}
+      [data-cat='opinion']{--cat:#be123c;--cat-soft:#ffe4e6}
+      body{background-color:#f3efe7;background-image:radial-gradient(rgba(13,21,38,.055) 1px,transparent 1.1px),linear-gradient(180deg,#faf7f0,#f3efe7 340px);background-size:22px 22px,100% 100%}
+      .btn{border-radius:999px;box-shadow:0 6px 16px rgba(15,23,42,.18)}
+      .site-header{background:linear-gradient(90deg,#0a1120,#16263f 55%,#0a1120);border-bottom:3px solid var(--gold);box-shadow:0 10px 26px rgba(2,6,23,.28)}
+      .site-header .logo{color:#fff}
+      .site-header .logo small{color:#fcd34d}
+      .main-nav{color:#dbeafe}
+      .main-nav a{color:#e2e8f0;border-radius:999px;padding-inline:13px;transition:background .2s ease,color .2s ease}
+      .main-nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+      .lang-switch{border-color:rgba(255,255,255,.30);background:rgba(255,255,255,.06)}
+      .lang-switch a{color:#cbd5e1}
+      .lang-switch a.active{background:var(--gold);color:#1c1917}
+      .site-header .btn{background:var(--gold);color:#1c1917 !important}
+      .site-header .btn:hover{background:var(--gold-bright)}
+      footer.site-footer{background:linear-gradient(180deg,#101b30,#0a1120);border-top:3px solid var(--gold);color:#cbd5e1}
+      footer.site-footer h3{color:#fcd34d}
+      footer.site-footer a{color:#cbd5e1}
+      footer.site-footer a:hover{color:#fff}
+      footer.site-footer .btn-link{color:#fcd34d}
+      .copyright{border-top:1px solid rgba(255,255,255,.14);color:#94a3b8}
+
+      /* Polish pass (Dec 2026): one-line navbar + calmer typography */
+      body{font-size:17px;line-height:1.9}
+      ::selection{background:#fde68a;color:#451a03}
+      .site-header .header-inner{flex-wrap:nowrap;gap:14px;padding:10px 0}
+      .main-nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;min-width:0;scrollbar-width:none;-ms-overflow-style:none}
+      .main-nav::-webkit-scrollbar{display:none}
+      .main-nav a{padding:8px 11px}
+      .header-actions{flex:none}
+      @media(max-width:980px){.site-header .header-inner{display:flex}.main-nav{order:0;grid-column:auto;padding-bottom:0}}
+      @media(max-width:720px){.site-header .btn{display:none}.logo small{display:none}.site-header .logo{font-size:1.28rem}.lang-switch a{padding:8px 10px}}
+      @media(max-width:460px){.main-nav a{padding-inline:8px;font-size:.88rem}.lang-switch{font-size:.8rem}}
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="logo" href={`/${lang}/`} aria-label="QALAM">
+          {isAr ? 'قَلَم' : 'qalam'}<small>{ui.tagline}</small>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href={`/${lang}/`}>{ui.home}</a>
+          <a href={`/${lang}/#top-stories`}>{ui.topStories}</a>
+          <a href={`/${lang}/#latest-stories`}>{ui.latestStories}</a>
+          <a href={`/${lang}/#communities`}>{ui.communities}</a>
+          <a href={`/${lang}/#challenges`}>{ui.challenges}</a>
+          <a href={`/${lang}/#resources`}>{ui.resources}</a>
+          <a href={`/${lang}/about/`}>{ui.about}</a>
+        </nav>
+        <div class="header-actions">
+          <div class="lang-switch" aria-label="Language">
+            <a href={isAr ? path : altPath} class={isAr ? 'active' : ''}>العربية</a>
+            <a href={isAr ? altPath : path} class={!isAr ? 'active' : ''}>English</a>
+          </div>
+          <a class="btn" href={`/${lang}/#latest-stories`}><Icon name="pen" size={16} />{ui.startWriting}</a>
+        </div>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <div class="logo" style="color:#fff">{isAr ? 'قَلَم' : 'qalam'}</div>
+          <p style="margin:10px 0 0;color:#cbd5e1;font-size:.94rem">{ui.footerAbout}</p>
+          <p><a class="btn-link" href={altPath}>{ui.otherEdition} <Icon name="arrow" size={15} /></a></p>
+        </div>
+        <div>
+          <h3>{ui.footerCats}</h3>
+          <ul>
+            {CATEGORIES.map((c) => (
+              <li><a href={`/${lang}/category/${c.slug}/`}>{c[lang]}</a></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3>{ui.footerLatest}</h3>
+          <ul>
+            {latest.map((a) => (
+              <li><a href={`/${lang}/articles/${a.slug}/`}>{a.meta.title}</a></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3>{ui.footerLinks}</h3>
+          <ul>
+            <li><a href={`/${lang}/`}>{ui.home}</a></li>
+            <li><a href={`/${lang}/about/`}>{ui.about}</a></li>
+            <li><a href="/sitemap-index.xml">{ui.sitemap}</a></li>
+            <li><a href="/rss.xml">{ui.rss}</a></li>
+            <li><a href="/admin/">{isAr ? 'لوحة النشر (للإدارة)' : 'Publishing desk (Admin)'}</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="copyright">© {new Date().getFullYear()} QALAM — {isAr ? 'جميع الحقوق محفوظة' : 'All rights reserved'}</div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+---
+import Icon from './Icon.astro';
+interface Props { category: string; title?: string; cover?: string; eager?: boolean; }
+const { category, title = '', cover, eager = false } = Astro.props;
+
+const ART: Record<string, { bg: string; ring: string }> = {
+  ai: { bg: 'linear-gradient(135deg,#1e3a8a,#2563eb 55%,#38bdf8)', ring: '#93c5fd' },
+  sports: { bg: 'linear-gradient(135deg,#14532d,#16a34a 55%,#84cc16)', ring: '#86efac' },
+  politics: { bg: 'linear-gradient(135deg,#312e81,#4f46e5 55%,#c026d3)', ring: '#c4b5fd' },
+  economy: { bg: 'linear-gradient(135deg,#78350f,#d97706 55%,#f59e0b)', ring: '#fcd34d' },
+  opinion: { bg: 'linear-gradient(135deg,#831843,#db2777 55%,#fb7185)', ring: '#f9a8d4' },
+};
+const art = ART[category] ?? ART.opinion;
+// تنويع بصري لكل مقال حتى لا تتكرر الأيقونة بنفس الشكل (بدون أيقونات جاهزة مكررة)
+let hash = 0;
+const seed = title + category;
+for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+const variants = [
+  'top:16%;inset-inline-end:10%;transform:rotate(-8deg) scale(1.18)',
+  'bottom:14%;inset-inline-start:12%;transform:rotate(6deg) scale(.92)',
+  'top:20%;inset-inline-start:14%;transform:rotate(10deg) scale(1.05)',
+  'bottom:18%;inset-inline-end:16%;transform:rotate(-5deg) scale(.85)',
+  'top:26%;inset-inline-end:26%;transform:rotate(3deg) scale(1.3)',
+];
+const iconStyle = `position:absolute;${variants[hash % variants.length]}`;
+const ringCx = [330, 60, 300, 90, 200][hash % 5];
+---
+<div class="cover-art" style={`background:${art.bg}`} role="img" aria-label={title}>
+  {cover && <img class="cover-img" src={cover} alt={title} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />}
+  <svg class="pattern" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">
+    <circle cx={ringCx} cy="-10" r="110" fill="none" stroke={art.ring} stroke-width="1.5" opacity=".55"/>
+    <circle cx={ringCx} cy="-10" r="72" fill="none" stroke={art.ring} stroke-width="1.5" opacity=".4"/>
+    <circle cx="36" cy="205" r="86" fill="none" stroke={art.ring} stroke-width="1.5" opacity=".45"/>
+    <path d="M-10 176 C90 130 170 205 260 158 S380 120 415 140" fill="none" stroke={art.ring} stroke-width="1.5" opacity=".5"/>
+    <path d="M-10 196 C100 155 185 222 275 178 S385 142 415 160" fill="none" stroke={art.ring} stroke-width="1.5" opacity=".32"/>
+  </svg>
+  <span class="cover-icon" style={iconStyle}><Icon name={category} size={58} /></span>
+</div>
+
+<style>
+  .cover-art{
+    position:relative;overflow:hidden;display:grid;place-items:center;width:100%;height:100%;
+    min-height:150px;color:rgba(255,255,255,.95);
+  }
+  .cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .pattern{position:absolute;inset:0;width:100%;height:100%}
+  .cover-icon{position:relative;display:grid;place-items:center;filter:drop-shadow(0 8px 18px rgba(0,0,0,.28))}
+
+  .cover-art::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(2,6,23,.30));pointer-events:none}
+  .cover-img{z-index:0}
+  .pattern{z-index:0}
+  .cover-icon{z-index:1}
+</style>

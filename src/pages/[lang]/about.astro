@@ -1,0 +1,60 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { LANGS, CATEGORIES, type Lang } from '../../lib/articles';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const ar = lang === 'ar';
+---
+<BaseLayout
+  lang={lang}
+  title={ar ? 'حول الموقع | قَلَم' : 'About | QALAM'}
+  description={ar
+    ? 'قَلَم مجلة رقمية ثنائية اللغة تنشر مقالات محررة في الذكاء الاصطناعي وكرة القدم والسياسة والاقتصاد والرأي.'
+    : 'QALAM is a bilingual digital journal publishing edited articles on artificial intelligence, football, politics, economy and opinion.'}
+  canonicalPath={`/${lang}/about/`}
+>
+  <style>
+    .about{max-width:780px;margin:0 auto;padding:46px 20px}
+    .about h1{font-size:2.15rem;line-height:1.4;font-weight:800}
+    .about h2{margin-top:1.8em;font-size:1.45rem;font-weight:700}
+    .about p{color:#2e2e2e}
+    .about li{margin:9px 0}
+    .about .topic-link{display:inline-flex;gap:8px;align-items:center;color:var(--ink);font-weight:600}
+    .about .topic-link:hover{color:var(--accent)}
+  </style>
+  <main class="about">
+    {ar ? (
+      <>
+        <h1>حول مجلة قَلَم</h1>
+        <p>«قَلَم» مجلة رقمية ثنائية اللغة (عربية/إنجليزية) تنشر مقالات محررة في الذكاء الاصطناعي وكرة القدم والسياسة والاقتصاد والرأي، بأسلوب واضح يحترم وقت القارئ ويقدّم معلومة موثقة بدل الإثارة.</p>
+        <h2>منهجنا التحريري</h2>
+        <p>نلتزم بالتحقق من المعلومات قبل النشر، وبالعناوين الدقيقة التي تصف المحتوى كما هو، وبتنظيم المحتوى بحسب الموضوع واللغة حتى يسهل الوصول إليه وقراءته كاملاً على الهاتف والكمبيوتر.</p>
+        <h2>إصداراتنا</h2>
+        <p>يصدر «قَلَم» بنسختين متكاملتين: <a href="/ar/">النسخة العربية</a> و<a href="/en/">النسخة الإنجليزية</a>، ولكل مقال رابط مستقل في كل لغة، مع روابط واضحة بين النسختين وبين المقالات ذات الصلة.</p>
+        <h2>مواضيعنا</h2>
+        <ul>
+          {CATEGORIES.map((c) => <li><a class="topic-link" href={`/ar/category/${c.slug}/`}><Icon name={c.icon} size={18} />{c.ar}</a></li>)}
+        </ul>
+        <p><a class="btn btn-accent" href="/ar/">تصفح أحدث المقالات</a></p>
+      </>
+    ) : (
+      <>
+        <h1>About QALAM Journal</h1>
+        <p>QALAM is a bilingual (Arabic/English) digital journal publishing edited articles on artificial intelligence, football, politics, economy and opinion — in a clear style that respects the reader’s time and favours verified information over sensation.</p>
+        <h2>Our editorial approach</h2>
+        <p>We verify information before publication, use precise headlines that describe the content honestly, and organise coverage by topic and language so it can be found easily and read comfortably in full, on phone and desktop alike.</p>
+        <h2>Our editions</h2>
+        <p>QALAM is published in two complementary editions: the <a href="/ar/">Arabic edition</a> and the <a href="/en/">English edition</a>. Every article has its own page in each language, clearly linked to its counterpart and to related coverage.</p>
+        <h2>Our topics</h2>
+        <ul>
+          {CATEGORIES.map((c) => <li><a class="topic-link" href={`/en/category/${c.slug}/`}><Icon name={c.icon} size={18} />{c.en}</a></li>)}
+        </ul>
+        <p><a class="btn btn-accent" href="/en/">Browse the latest articles</a></p>
+      </>
+    )}
+  </main>
+</BaseLayout>
